@@ -8,6 +8,10 @@
     # Declarative disk partitioning, used at install time and for the fileSystems config.
     disko.url = "github:nix-community/disko";
     disko.inputs.nixpkgs.follows = "nixpkgs";
+
+    # Encrypted secrets, decrypted on the box at activation time. See SECRETS.md.
+    sops-nix.url = "github:Mic92/sops-nix";
+    sops-nix.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs =
@@ -15,21 +19,33 @@
       self,
       nixpkgs,
       disko,
+      sops-nix,
       ...
     }:
     let
       system = "x86_64-linux";
+      pkgs = nixpkgs.legacyPackages.${system};
     in
     {
       nixosConfigurations.homelab = nixpkgs.lib.nixosSystem {
         modules = [
           disko.nixosModules.disko
+          sops-nix.nixosModules.sops
           ./hosts/homelab
         ];
       };
 
+      # `nix develop` gives you the tools for creating and editing secrets.
+      devShells.${system}.default = pkgs.mkShell {
+        packages = [
+          pkgs.sops
+          pkgs.age
+          pkgs.ssh-to-age
+        ];
+      };
+
       # `nix fmt` formats all .nix files in the repo.
-      formatter.${system} = nixpkgs.legacyPackages.${system}.nixfmt-tree;
+      formatter.${system} = pkgs.nixfmt-tree;
 
       # `nix flake check` (and CI) builds the full system.
       checks.${system}.homelab = self.nixosConfigurations.homelab.config.system.build.toplevel;
