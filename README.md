@@ -4,12 +4,16 @@ NixOS configuration for an Intel N100 mini PC, managed as a Nix flake.
 It started as a fork of [nixos-anywhere-examples](https://github.com/nix-community/nixos-anywhere-examples).
 
 ```
-flake.nix                               inputs (nixpkgs 26.11, disko) and the `homelab` system
+flake.nix                               inputs (nixpkgs 26.11, disko, sops-nix) and the `homelab` system
 hosts/homelab/default.nix               the machine: users, SSH, packages, services
+hosts/homelab/secrets.nix               which encrypted secrets the box gets (sops-nix)
 hosts/homelab/disk-config.nix           disk layout (used by disko at install time)
 hosts/homelab/hardware-configuration.nix kernel modules / CPU settings for the N100
 .github/workflows/check.yml             CI: builds the system on every PR
+.sops.yaml                              who can decrypt the secrets
 ```
+
+Secrets (passwords, API tokens) go in an encrypted file: see [SECRETS.md](SECRETS.md).
 
 ## Before installing
 
